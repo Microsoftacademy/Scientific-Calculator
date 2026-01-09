@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pro AI Scientific Calculator</title>
+    <!-- Google Font -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+    
+    <style>
+        /* CSS Styling */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Poppins', sans-serif;
+        }
+
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background-color: #eef2f9; /* Light Grey Background */
+        }
+
+        .calculator {
+            width: 380px;
+            background: #ffffff;
+            border-radius: 25px;
+            box-shadow: 15px 15px 30px #d1d9e6, 
+                       -15px -15px 30px #ffffff;
+            padding: 25px;
+            transition: 0.3s;
+        }
+
+        .display {
+            width: 100%;
+            height: 100px;
+            margin-bottom: 20px;
+            text-align: right;
+            padding: 10px;
+            border-radius: 15px;
+            background: #f4f6fb;
+            box-shadow: inset 5px 5px 10px #d1d9e6, 
+                        inset -5px -5px 10px #ffffff;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+        }
+
+        #history {
+            font-size: 14px;
+            color: #888;
+            min-height: 20px;
+        }
+
+        #result {
+            font-size: 32px;
+            font-weight: 600;
+            color: #333;
+            overflow: hidden;
+            white-space: nowrap;
+        }
+
+        .buttons-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 15px;
+        }
+
+        button {
+            height: 60px;
+            border: none;
+            outline: none;
+            background: #ffffff;
+            border-radius: 12px;
+            font-size: 18px;
+            color: #444;
+            font-weight: 500;
+            cursor: pointer;
+            box-shadow: 5px 5px 10px #d1d9e6, 
+                       -5px -5px 10px #ffffff;
+            transition: all 0.2s ease;
+        }
+
+        /* Hover Effects */
+        button:hover {
+            transform: translateY(-2px);
+            color: #007bff;
+        }
+
+        button:active {
+            box-shadow: inset 5px 5px 10px #d1d9e6, 
+                        inset -5px -5px 10px #ffffff;
+            transform: translateY(1px);
+        }
+
+        /* Special Buttons Styling */
+        .btn-green {
+            color: #28a745;
+            font-weight: 600;
+        }
+
+        .btn-red {
+            color: #dc3545;
+            font-weight: 600;
+        }
+
+        .btn-equal {
+            grid-column: span 2;
+            background: #007bff;
+            color: #fff;
+            box-shadow: 5px 5px 15px rgba(0, 123, 255, 0.3);
+        }
+
+        .btn-equal:hover {
+            background: #0056b3;
+            color: #fff;
+        }
+
+        .btn-scientific {
+            font-size: 14px;
+            color: #666;
+            font-weight: bold;
+        }
+
+        /* Responsive Design */
+        @media (max-width: 400px) {
+            .calculator {
+                width: 90%;
+            }
+            button {
+                height: 50px;
+                font-size: 16px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="calculator">
+        <div class="display">
+            <div id="history"></div>
+            <div id="result">0</div>
+        </div>
+
+        <div class="buttons-grid">
+            <!-- First Row (Scientific) -->
+            <button class="btn-scientific" onclick="appendFunc('Math.sin(')">sin</button>
+            <button class="btn-scientific" onclick="appendFunc('Math.cos(')">cos</button>
+            <button class="btn-scientific" onclick="appendFunc('Math.tan(')">tan</button>
+            <button class="btn-scientific" onclick="appendValue('Math.PI')">π</button>
+
+            <!-- Second Row -->
+            <button class="btn-scientific" onclick="appendFunc('Math.sqrt(')">√</button>
+            <button class="btn-scientific" onclick="appendFunc('Math.log10(')">log</button>
+            <button class="btn-scientific" onclick="appendValue('(')">(</button>
+            <button class="btn-scientific" onclick="appendValue(')')">)</button>
+
+            <!-- Third Row -->
+            <button class="btn-red" onclick="clearDisplay()">AC</button>
+            <button class="btn-red" onclick="deleteLast()">DEL</button>
+            <button class="btn-green" onclick="appendValue('%')">%</button>
+            <button class="btn-green" onclick="appendValue('/')">÷</button>
+
+            <!-- Fourth Row -->
+            <button onclick="appendValue('7')">7</button>
+            <button onclick="appendValue('8')">8</button>
+            <button onclick="appendValue('9')">9</button>
+            <button class="btn-green" onclick="appendValue('*')">×</button>
+
+            <!-- Fifth Row -->
+            <button onclick="appendValue('4')">4</button>
+            <button onclick="appendValue('5')">5</button>
+            <button onclick="appendValue('6')">6</button>
+            <button class="btn-green" onclick="appendValue('-')">-</button>
+
+            <!-- Sixth Row -->
+            <button onclick="appendValue('1')">1</button>
+            <button onclick="appendValue('2')">2</button>
+            <button onclick="appendValue('3')">3</button>
+            <button class="btn-green" onclick="appendValue('+')">+</button>
+
+            <!-- Seventh Row -->
+            <button onclick="appendValue('0')">0</button>
+            <button onclick="appendValue('.')">.</button>
+            <button class="btn-equal" onclick="calculateResult()">=</button>
+        </div>
+    </div>
+
+    <script>
+        const resultDisplay = document.getElementById('result');
+        const historyDisplay = document.getElementById('history');
+        let currentInput = "";
+        let isCalculated = false;
+
+        // Function to add numbers/operators
+        function appendValue(value) {
+            if (isCalculated && !isNaN(value)) {
+                currentInput = ""; // Start fresh if typing a number after result
+                isCalculated = false;
+            } else {
+                isCalculated = false;
+            }
+            
+            if (currentInput === "0" && value !== ".") {
+                currentInput = value;
+            } else {
+                currentInput += value;
+            }
+            updateDisplay();
+        }
+
+        // Function to add Scientific functions
+        function appendFunc(func) {
+            if (isCalculated) {
+                isCalculated = false;
+                currentInput = "";
+            }
+            currentInput += func;
+            updateDisplay();
+        }
+
+        // Update the screen text
+        function updateDisplay() {
+            // Making the display user-friendly (removing Math. for display)
+            let formattedDisplay = currentInput
+                .replace(/Math.sin/g, "sin")
+                .replace(/Math.cos/g, "cos")
+                .replace(/Math.tan/g, "tan")
+                .replace(/Math.sqrt/g, "√")
+                .replace(/Math.log10/g, "log")
+                .replace(/Math.PI/g, "π")
+                .replace(/\*/g, "×")
+                .replace(/\//g, "÷");
+
+            resultDisplay.innerText = formattedDisplay || "0";
+        }
+
+        // Clear All
+        function clearDisplay() {
+            currentInput = "";
+            historyDisplay.innerText = "";
+            resultDisplay.innerText = "0";
+        }
+
+        // Backspace (Delete)
+        function deleteLast() {
+            // Handle deleting scientific words (e.g., Math.sin( is one chunk logic, but simplified here)
+            if(currentInput.endsWith("Math.sin(") || currentInput.endsWith("Math.cos(") || currentInput.endsWith("Math.tan(")) {
+                 currentInput = currentInput.slice(0, -9);
+            } else if (currentInput.endsWith("Math.sqrt(")) {
+                currentInput = currentInput.slice(0, -10);
+            } else {
+                currentInput = currentInput.toString().slice(0, -1);
+            }
+            updateDisplay();
+        }
+
+        // Calculate Result
+        function calculateResult() {
+            try {
+                if (currentInput === "") return;
+                
+                // Show expression in history
+                let historyText = currentInput
+                    .replace(/Math.sin/g, "sin")
+                    .replace(/Math.cos/g, "cos")
+                    .replace(/Math.tan/g, "tan")
+                    .replace(/Math.sqrt/g, "√")
+                    .replace(/\*/g, "×")
+                    .replace(/\//g, "÷");
+                
+                historyDisplay.innerText = historyText;
+
+                // Evaluate the math
+                // Note: eval() is used here for calculator simplicity.
+                let result = eval(currentInput);
+                
+                // Handle decimals nicely
+                if (!Number.isInteger(result)) {
+                    result = result.toFixed(4); // Limit to 4 decimal places
+                    // Remove trailing zeros
+                    result = parseFloat(result);
+                }
+
+                currentInput = result.toString();
+                resultDisplay.innerText = currentInput;
+                isCalculated = true;
+
+            } catch (error) {
+                resultDisplay.innerText = "Error";
+                currentInput = "";
+            }
+        }
+    </script>
+</body>
+</html>
